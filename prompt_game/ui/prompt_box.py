@@ -115,7 +115,7 @@ class PromptBox:
         panel.fill(PANEL_COLOR)
         window.blit(panel, rect.topleft)
 
-    def draw(self, window: pygame.Surface, delta_seconds: float) -> None:
+    def draw(self, window: pygame.Surface, delta_seconds: float, keyboard_enabled: bool) -> None:
         self._blink_seconds = (self._blink_seconds + delta_seconds) % (CARET_BLINK_SECONDS * 2)
         window_size = window.get_size()
         input_rect = self._input_rect(window_size)
@@ -141,7 +141,9 @@ class PromptBox:
                 pygame.draw.line(window, TEXT_COLOR, (x + 2, y), (x + 2, y + FONT_SIZE), 2)
             status_bottom = input_rect.top - PADDING // 2
         else:
-            hint = self._small_font.render("Enter：AI に指示を出す", True, TEXT_COLOR)
+            keyboard_state = "ON" if keyboard_enabled else "OFF"
+            hint_text = f"Enter：AI に指示を出す　K：キー操作 {keyboard_state}"
+            hint = self._small_font.render(hint_text, True, TEXT_COLOR)
             hint_rect = hint.get_rect(bottomright=(window_size[0] - PADDING, window_size[1] - PADDING))
             self._draw_panel(window, hint_rect.inflate(PADDING, PADDING // 2))
             window.blit(hint, hint_rect)

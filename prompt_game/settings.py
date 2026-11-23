@@ -44,3 +44,6 @@ KEYS_RIGHT = (pygame.K_RIGHT, pygame.K_d)
 KEYS_JUMP = (pygame.K_SPACE, pygame.K_UP, pygame.K_w)
 KEY_RESTART = pygame.K_r
 KEY_QUIT = pygame.K_ESCAPE
+# キーボードでの移動をオン・オフする（AI だけで動かしたいときにオフにする）
+KEY_TOGGLE_KEYBOARD = pygame.K_k
+KEYBOARD_CONTROL_ENABLED_AT_START = True

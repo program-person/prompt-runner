@@ -48,6 +48,8 @@ class Game:
 
         # 操作役は 2 つ。AI の計画があればそれに従い、なければ手動（キーボード）で動かす
         self.manual_controller = controller or KeyboardController()
+        # やり直し（R）では変えない。遊び方の好みなので、オフにしたらオフのままにする
+        self.keyboard_enabled = settings.KEYBOARD_CONTROL_ENABLED_AT_START
         self.plan_controller = PlanController(self.player.state)
         # テストでは本物の Gemini の代わりに偽物を渡せるようにしている
         self.planner = planner or GeminiPlanner()
@@ -118,8 +120,15 @@ class Game:
                 self.running = False
             elif event.type == pygame.KEYDOWN and event.key == settings.KEY_RESTART:
                 self.restart()
+            elif event.type == pygame.KEYDOWN and event.key == settings.KEY_TOGGLE_KEYBOARD:
+                self.toggle_keyboard()
             else:
                 self.manual_controller.handle_event(event)
+
+    def toggle_keyboard(self) -> None:
+        self.keyboard_enabled = not self.keyboard_enabled
+        # オフの間に押したジャンプが、オンにした瞬間に出ないようにする
+        self.manual_controller.reset()
 
     def _choose_intent(self, delta_seconds: float):
         # 手動側には毎フレーム問い合わせる（押した瞬間の記録を次のフレームへ持ち越さないため）
@@ -128,7 +137,7 @@ class Game:
             return IDLE_INTENT
         if self.plan_controller.is_active:
             return self.plan_controller.get_intent(delta_seconds)
-        if self.prompt_box.is_open:
+        if self.prompt_box.is_open or not self.keyboard_enabled:
             return IDLE_INTENT
         return manual_intent
 
@@ -159,11 +168,13 @@ class Game:
         self.background.draw(self.canvas, offset)
         self.level.draw(self.canvas, offset, self.elapsed_seconds)
         self.player.draw(self.canvas, offset)
-        self.hud.draw(self.canvas, self.collected_coins, self.level.total_coins, self.elapsed_seconds, self.cleared)
+        self.hud.draw(
+            self.canvas, self.collected_coins, self.level.total_coins, self.elapsed_seconds, self.cleared, self.keyboard_enabled
+        )
 
         pygame.transform.scale(self.canvas, self.window.get_size(), self.window)
         # 日本語の文字はにじまないよう、拡大した後のウィンドウに直接描く
-        self.prompt_box.draw(self.window, self._last_delta_seconds)
+        self.prompt_box.draw(self.window, self._last_delta_seconds, self.keyboard_enabled)
         pygame.display.flip()
 
     def step(self, delta_seconds: float) -> None:

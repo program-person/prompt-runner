@@ -29,11 +29,19 @@ class Hud:
         surface.blit(shadow, (x + 1, y + 1))
         surface.blit(label, (x, y))
 
-    def draw(self, surface: pygame.Surface, collected_coins: int, total_coins: int, elapsed_seconds: float, cleared: bool) -> None:
+    def draw(
+        self,
+        surface: pygame.Surface,
+        collected_coins: int,
+        total_coins: int,
+        elapsed_seconds: float,
+        cleared: bool,
+        keyboard_enabled: bool,
+    ) -> None:
         self._draw_text(surface, self._small_font, f"COIN {collected_coins}/{total_coins}", (MARGIN, MARGIN))
 
         if elapsed_seconds < HINT_SECONDS and not cleared:
-            hint = "MOVE: <- ->  JUMP: SPACE  RESTART: R"
+            hint = "MOVE: <- ->  JUMP: SPACE  RESTART: R" if keyboard_enabled else "RESTART: R"
             # 画面下は AI の入力欄と返事を出す場所なので、操作説明はコイン数の下に置く
             self._draw_text(surface, self._small_font, hint, (MARGIN, MARGIN + SMALL_FONT_SIZE))
 
