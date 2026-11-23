@@ -1,0 +1,43 @@
+"""画面上の文字（コイン数・クリア表示・操作説明）。"""
+
+import pygame
+
+from prompt_game import settings
+
+TEXT_COLOR = (255, 255, 255)
+SHADOW_COLOR = (34, 32, 52)
+SMALL_FONT_SIZE = 12
+LARGE_FONT_SIZE = 28
+MARGIN = 6
+HINT_SECONDS = 6.0  # 操作説明を出しておく時間
+
+
+class Hud:
+    def __init__(self) -> None:
+        # 標準フォントは日本語を持たないので、表示は英語にしている
+        self._small_font = pygame.font.Font(None, SMALL_FONT_SIZE)
+        self._large_font = pygame.font.Font(None, LARGE_FONT_SIZE)
+
+    def _draw_text(self, surface: pygame.Surface, font: pygame.font.Font, text: str, position: tuple[int, int], centered: bool = False) -> None:
+        # ドットをはっきり見せるため、アンチエイリアスは切る
+        shadow = font.render(text, False, SHADOW_COLOR)
+        label = font.render(text, False, TEXT_COLOR)
+        x, y = position
+        if centered:
+            x -= label.get_width() // 2
+            y -= label.get_height() // 2
+        surface.blit(shadow, (x + 1, y + 1))
+        surface.blit(label, (x, y))
+
+    def draw(self, surface: pygame.Surface, collected_coins: int, total_coins: int, elapsed_seconds: float, cleared: bool) -> None:
+        self._draw_text(surface, self._small_font, f"COIN {collected_coins}/{total_coins}", (MARGIN, MARGIN))
+
+        if elapsed_seconds < HINT_SECONDS and not cleared:
+            hint = "MOVE: <- -> / A D   JUMP: SPACE   RESTART: R"
+            self._draw_text(surface, self._small_font, hint, (MARGIN, settings.GAME_HEIGHT - SMALL_FONT_SIZE - MARGIN))
+
+        if cleared:
+            center_x = settings.GAME_WIDTH // 2
+            center_y = settings.GAME_HEIGHT // 2
+            self._draw_text(surface, self._large_font, "GOAL!", (center_x, center_y - 10), centered=True)
+            self._draw_text(surface, self._small_font, "PRESS R TO RESTART", (center_x, center_y + 12), centered=True)

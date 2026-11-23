@@ -1,0 +1,2 @@
+# pygame 本家は Python 3.14 用の配布物がないため、互換フォークの pygame-ce を使う（import 名は同じ pygame）
+pygame-ce>=2.5
