@@ -19,6 +19,7 @@ BORDER_COLOR = (255, 255, 255)
 TEXT_COLOR = (255, 255, 255)
 HINT_COLOR = (180, 180, 200)
 COMPOSITION_COLOR = (251, 242, 54)
+INSTRUCTION_COLOR = (150, 210, 255)  # 自分が送った指示（AI の返事と見分けやすい色）
 STATUS_COLORS = {
     "info": (255, 255, 255),
     "thinking": (153, 229, 80),
@@ -50,6 +51,8 @@ class PromptBox:
         self._composition = ""
         self._status = ""
         self._status_kind = StatusKind.INFO
+        # 最後に送った指示。AI の返事が来ても消さずに、何と頼んだかを見えるようにしておく
+        self._instruction = ""
         self._blink_seconds = 0.0
         # SDL は起動時から文字入力を受け付けているので、入力欄を開くまで止めておく
         pygame.key.stop_text_input()
@@ -72,6 +75,9 @@ class PromptBox:
     def set_status(self, message: str, kind: StatusKind = StatusKind.INFO) -> None:
         self._status = message
         self._status_kind = kind
+
+    def set_instruction(self, instruction: str) -> None:
+        self._instruction = instruction
 
     # --- 入力 ---
 
@@ -141,11 +147,17 @@ class PromptBox:
             window.blit(hint, hint_rect)
             status_bottom = hint_rect.top - PADDING
 
+        lines: list[tuple[str, tuple[int, int, int]]] = []
+        if self._instruction:
+            lines.append((f"あなた：{self._instruction}", INSTRUCTION_COLOR))
         if self._status:
             color = STATUS_COLORS[self._status_kind.value]
+            lines.extend((line, color) for line in self._status.split("\n"))
+
+        if lines:
             max_width = window_size[0] - PADDING * 6
             # 下の行から上へ積む（1 行目が一番上に来る）
-            for line in reversed(self._status.split("\n")):
+            for line, color in reversed(lines):
                 status = self._font.render(self._fit(line, max_width), True, color)
                 status_rect = status.get_rect(bottomleft=(PADDING * 2, status_bottom))
                 self._draw_panel(window, status_rect.inflate(PADDING * 2, PADDING // 2))

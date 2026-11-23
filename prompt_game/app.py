@@ -64,6 +64,7 @@ class Game:
         # 考え中の AI の返事は、届いても使わない
         self._pending_plan = None
         self.prompt_box.set_status("")
+        self.prompt_box.set_instruction("")
         self.player.respawn(self.level.player_start)
         self.camera.snap_to(pygame.Vector2(self.player.hitbox.center))
         self.collected_coins = 0
@@ -76,7 +77,8 @@ class Game:
         situation = describe_situation(self.level, self.player.state(), LOW_JUMP_HOLD_SECONDS)
         self.plan_controller.cancel()
         self._pending_plan = self.planner.request_plan_async(instruction, situation)
-        self.prompt_box.set_status(f"考え中…「{instruction}」", StatusKind.THINKING)
+        self.prompt_box.set_instruction(instruction)
+        self.prompt_box.set_status("AI：考え中…", StatusKind.THINKING)
 
     def _receive_plan(self) -> None:
         future = self._pending_plan
