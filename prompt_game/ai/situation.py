@@ -1,7 +1,7 @@
 """ゲームの状況を、AI が読める文章にする。
 
-小さいモデルは文字の地図からマスを数えるのが苦手なので、穴や段差の位置はゲーム側で計算して添える。
-位置はすべて「ステージの左端から何列目か」（絶対位置）で書く。行動の move もこの列番号で指定させる。
+渡すのはプレイヤーの位置・近くのコイン・体の性能だけ。地形（穴・段差・浮いた足場）とゴールの位置、地図は渡さない。
+位置は「ステージの左端から何列目か」（絶対位置）で書く。行動の move もこの列番号で指定させる。
 """
 
 import math
@@ -11,10 +11,9 @@ from prompt_game import settings
 from prompt_game.intent import PlayerState
 from prompt_game.level import Level
 
+# コインを知らせる範囲（プレイヤーの列から左右に何列まで）
 LOOK_BEHIND_TILES = 4
 LOOK_AHEAD_TILES = 24
-# 足元より上をどこまで「段差」「浮いた足場」として見るか
-MAX_STEP_SEARCH_TILES = 6
 
 
 @dataclass(frozen=True)
@@ -44,47 +43,6 @@ def jump_physics(low_jump_hold_seconds: float) -> Physics:
     )
 
 
-def _column_kind(level: Level, column: int, feet_row: int) -> str:
-    """その列を歩いたときに何があるか（今の足元の高さを基準にする）。"""
-    if level.is_solid(column, feet_row - 1):
-        height = 0
-        while height < MAX_STEP_SEARCH_TILES and level.is_solid(column, feet_row - 1 - height):
-            height += 1
-        return f"{height}段高い"
-    for row in range(feet_row, level.rows):
-        if level.is_solid(column, row):
-            drop = row - feet_row
-            return "平ら" if drop == 0 else f"{drop}段低い"
-    return "穴"
-
-
-def _platform_height(level: Level, column: int, feet_row: int) -> int | None:
-    """頭上に浮いている足場があれば、今の足元からの高さ（タイル）を返す。"""
-    for height in range(2, MAX_STEP_SEARCH_TILES + 1):
-        row = feet_row - height
-        if row < 0:
-            break
-        if level.is_solid(column, row) and not level.is_solid(column, row + 1):
-            return height
-    return None
-
-
-def _ranges(items: list[tuple[int, str]]) -> list[str]:
-    """同じ内容が続く列をまとめる。例: [(20,'穴'),(21,'穴')] → ['  列 20〜21: 穴（幅 2）']"""
-    lines = []
-    start = 0
-    while start < len(items):
-        end = start
-        while end + 1 < len(items) and items[end + 1][1] == items[start][1]:
-            end += 1
-        first, last = items[start][0], items[end][0]
-        span = f"列 {first}" if first == last else f"列 {first}〜{last}"
-        suffix = f"（幅 {last - first + 1}）" if items[start][1] == "穴" else ""
-        lines.append(f"  {span}: {items[start][1]}{suffix}")
-        start = end + 1
-    return lines
-
-
 def player_column(player: PlayerState) -> int:
     return math.floor(player.feet_x / settings.TILE_SIZE)
 
@@ -92,46 +50,14 @@ def player_column(player: PlayerState) -> int:
 def describe_situation(level: Level, player: PlayerState, low_jump_hold_seconds: float) -> str:
     tile = settings.TILE_SIZE
     column_now = player_column(player)
-    # 足元のタイルの行（プレイヤーが立っている地面の行）
+    # 足元のタイルの行（プレイヤーが立っている地面の行）。コインの高さの基準にする
     feet_row = math.floor((player.feet_y + 1) / tile)
     body_row = feet_row - 1
 
     first_column = max(0, column_now - LOOK_BEHIND_TILES)
     last_column = min(level.columns - 1, column_now + LOOK_AHEAD_TILES)
-    visible_columns = range(first_column, last_column + 1)
-    goal_column = level.goal_rect.x // tile
-    goal_row = level.goal_rect.bottom // tile - 1
-
-    # --- 地図（上 2 行は列番号の十の位と一の位） ---
-    map_lines = [
-        "".join(str(column // 10 % 10) for column in visible_columns),
-        "".join(str(column % 10) for column in visible_columns),
-    ]
-    for row in range(level.rows):
-        chars = []
-        for column in visible_columns:
-            if column == column_now and row == body_row:
-                chars.append("@")
-            elif level.is_solid(column, row):
-                chars.append("#")
-            elif (column, row) in level.coins:
-                chars.append("o")
-            elif column == goal_column and row == goal_row:
-                chars.append("F")
-            else:
-                chars.append(".")
-        map_lines.append("".join(chars))
-
-    terrain = [(column, _column_kind(level, column, feet_row)) for column in visible_columns if column != column_now]
-    platforms = []
-    for column in visible_columns:
-        height = _platform_height(level, column, feet_row)
-        if height is not None:
-            platforms.append((column, f"高さ {height} の浮いた足場（下はくぐれる）"))
-
-    coins = sorted((column, body_row - row + 1) for column, row in level.coins if column in visible_columns)
+    coins = sorted((column, body_row - row + 1) for column, row in level.coins if first_column <= column <= last_column)
     coin_text = "、".join(f"列 {column}（高さ {height}）" for column, height in coins) or "なし"
-    goal_text = f"列 {goal_column}" + ("" if goal_column in visible_columns else "（まだ見えない。右へ進むと見える）")
 
     physics = jump_physics(low_jump_hold_seconds)
 
