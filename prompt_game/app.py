@@ -84,7 +84,7 @@ class Game:
             return
         self._pending_plan = None
         try:
-            plan = future.result()
+            result = future.result()
         except PlannerError as error:
             self.prompt_box.set_status(str(error), StatusKind.ERROR)
             return
@@ -92,9 +92,11 @@ class Game:
             self.prompt_box.set_status(f"AI の処理で予期しないエラー: {type(error).__name__}", StatusKind.ERROR)
             return
 
-        actions = to_actions(plan, self.level.columns)
+        actions = to_actions(result.plan, self.level.columns)
         self.plan_controller.start(actions)
-        comment = f"AI：{plan.comment}"
+        # 第一候補以外のモデルが答えたときは、切り替わったことが分かるようにモデル名を出す
+        speaker = "AI" if result.model == self.planner.model else f"AI（{result.model}）"
+        comment = f"{speaker}：{result.plan.comment}"
         self.prompt_box.set_status(f"{comment}\n{describe(actions)}" if actions else comment)
 
     # --- ループの中身 ---
