@@ -1,6 +1,6 @@
-"""コントローラーからプレイヤーへ渡す「やりたいこと」。
+"""コントローラーとプレイヤーの間で受け渡すデータ。
 
-キーボードでも AI でも、この形に変換して渡す。プレイヤーは誰が操作しているかを知らない。
+キーボードでも AI でも、PlayerIntent に変換して渡す。プレイヤーは誰が操作しているかを知らない。
 """
 
 from dataclasses import dataclass
@@ -14,3 +14,12 @@ class PlayerIntent:
 
 
 IDLE_INTENT = PlayerIntent()
+
+
+@dataclass(frozen=True)
+class PlayerState:
+    """コントローラーが判断に使うプレイヤーの様子（読み取り専用）。"""
+
+    feet_x: float  # 足元の中央（ピクセル）
+    feet_y: float
+    on_ground: bool

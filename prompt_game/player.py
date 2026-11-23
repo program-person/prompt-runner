@@ -4,7 +4,7 @@ import pygame
 
 from prompt_game import settings
 from prompt_game.graphics.sprite_loader import CharacterSprites
-from prompt_game.intent import PlayerIntent
+from prompt_game.intent import PlayerIntent, PlayerState
 from prompt_game.level import Level
 
 # 走りアニメーションに切り替える速さ。止まりかけの小さな速度で足踏みしないようにする
@@ -39,6 +39,9 @@ class Player:
     @property
     def hitbox(self) -> pygame.Rect:
         return pygame.Rect(round(self.x), round(self.y), self.width, self.height)
+
+    def state(self) -> PlayerState:
+        return PlayerState(feet_x=self.x + self.width / 2, feet_y=self.y + self.height, on_ground=self.on_ground)
 
     def update(self, intent: PlayerIntent, delta_seconds: float, level: Level) -> None:
         self._apply_horizontal_input(intent, delta_seconds)

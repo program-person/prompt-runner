@@ -1,2 +1,5 @@
 # pygame 本家は Python 3.14 用の配布物がないため、互換フォークの pygame-ce を使う（import 名は同じ pygame）
 pygame-ce>=2.5
+# Gemini API の公式 SDK（Interactions API を使うので 3.x 以上）
+google-genai>=3.6
+python-dotenv>=1.0
