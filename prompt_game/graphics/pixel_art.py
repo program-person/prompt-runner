@@ -2,10 +2,16 @@
 
 絵を変えたいときは、ここの文字列を書き換えるか、assets/ に PNG を置く（DESIGN.md 参照）。
 新しいキャラクターは CHARACTERS に追加し、settings.PLAYER_CHARACTER で選ぶ。
+
+読み方：パレット（PALETTE）が「文字 → 色」の対応表。絵の文字列の各文字をその色の 1 ピクセルとして塗る。
+例えば HERO_PALETTE では "K" が輪郭の黒っぽい色、"S" が肌の色になる。
+実際に絵（Surface）に変えるのは sprite_loader.surface_from_pixel_map。
 """
 
+# この文字のピクセルは塗らない（透明にする）
 TRANSPARENT_CHAR = "."
 
+# 色の型。(赤, 緑, 青) をそれぞれ 0〜255 で表す
 Color = tuple[int, int, int]
 
 
@@ -75,6 +81,8 @@ _HERO_BODY_JUMP = [
     "................",
 ]
 
+# キャラクター 1 人分の定義。頭と体のリストを + でつなげて、16×16 の 1 コマにしている。
+# "run" はコマが 2 枚あり、交互に表示して走って見せる
 HERO = {
     "palette": HERO_PALETTE,
     "animations": {
@@ -84,6 +92,7 @@ HERO = {
     },
 }
 
+# キャラクター名 → 定義。settings.PLAYER_CHARACTER にここの名前を書くと、そのキャラになる
 CHARACTERS = {
     "hero": HERO,
 }
@@ -199,8 +208,10 @@ _GOAL_BASE = [
 ]
 _GOAL_HEIGHT = 32
 # ゴールは 2 タイル分の高さ。旗と土台の間を支柱で埋める
+# [行] * 個数 で、同じ行をその個数だけ並べたリストになる
 GOAL = _GOAL_FLAG + [_GOAL_POLE_ROW] * (_GOAL_HEIGHT - len(_GOAL_FLAG) - len(_GOAL_BASE)) + _GOAL_BASE
 
+# タイルの名前 → ドット絵。level.py や sprite_loader.load_tile がこの名前で探す
 TILES = {
     "grass": GRASS,
     "dirt": DIRT,
