@@ -2,6 +2,8 @@
 
 移動先は「ステージの何列目か」で指定させる。相対距離（何タイル進む）だと、
 ジャンプでどこに着地したかを AI が足し算し続ける必要があり、ずれが積み重なるため。
+
+流れ：Gemini が JSON で返す → AiPlan（Pydantic）で読み取る → to_actions で Action の列に直す
 """
 
 from dataclasses import dataclass
@@ -13,12 +15,16 @@ from pydantic import BaseModel, Field
 MAX_ACTIONS = 20
 MAX_WAIT_SECONDS = 5.0
 
+# Literal：決まった文字列のどれかしか入らない型
 ActionType = Literal["move", "jump", "wait"]
 Direction = Literal["left", "right", "none"]
 
 
 # --- Gemini に渡すスキーマ ---
 # 任意項目が多いと構造化出力の分岐が増えるので、すべて必須にして「使わないときは 0 / false / none」とする
+# Pydantic の BaseModel を継承すると、JSON の読み取りと型のチェックを自動でしてくれる。
+# また、このクラスから「返してほしい JSON の形（スキーマ）」を作って Gemini に渡せる。
+# Field の description は、Gemini に各項目の意味を伝える説明文になる
 
 
 class AiAction(BaseModel):
@@ -39,6 +45,8 @@ class AiPlan(BaseModel):
 
 @dataclass(frozen=True)
 class Action:
+    """PlanController が実行する 1 つの行動。値は範囲に収めた後のもの。"""
+
     type: ActionType
     column: int = 0
     direction: int = 0  # -1 = 左、0 = なし、1 = 右
@@ -46,19 +54,23 @@ class Action:
     seconds: float = 0.0
 
 
+# AI の向きの文字列 → ゲームで使う数値
 _DIRECTION_TO_SIGN = {"left": -1, "right": 1, "none": 0}
 
 
 def to_actions(plan: AiPlan, level_columns: int) -> list[Action]:
     """AI の計画を実行できる行動に直す。範囲外の値は収め、意味のない行動は捨てる。"""
     actions: list[Action] = []
+    # [:MAX_ACTIONS] で先頭の 20 個だけ使う
     for ai_action in plan.actions[:MAX_ACTIONS]:
         if ai_action.type == "move":
+            # 列を 0〜（ステージの右端）の範囲に収める
             column = max(0, min(level_columns - 1, ai_action.column))
             actions.append(Action("move", column=column))
         elif ai_action.type == "jump":
             actions.append(Action("jump", direction=_DIRECTION_TO_SIGN[ai_action.direction], high=ai_action.high))
         elif ai_action.type == "wait":
+            # 待つ時間を 0〜5 秒に収める。0 秒なら待つ意味がないので捨てる
             seconds = max(0.0, min(MAX_WAIT_SECONDS, ai_action.seconds))
             if seconds > 0:
                 actions.append(Action("wait", seconds=seconds))
@@ -75,5 +87,6 @@ def describe(actions: list[Action]) -> str:
         elif action.type == "jump":
             parts.append(("大ジャンプ" if action.high else "小ジャンプ") + arrows[action.direction])
         else:
+            # :g は「1.0 → 1」のように、余計な 0 を付けずに数を書く書式
             parts.append(f"{action.seconds:g}秒待つ")
     return " ".join(parts)
